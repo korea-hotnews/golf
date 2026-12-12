@@ -375,6 +375,46 @@
     word-break: break-all;
   }
 
+  /* ---------- 관리자 전용 화면 ---------- */
+  .admin-hero {
+    background: linear-gradient(135deg, #27352d 0%, #101d16 100%);
+    box-shadow: 0 6px 18px rgba(16, 29, 22, 0.24);
+  }
+  .pill.admin-badge {
+    background: #ffe08a; color: #553900;
+    letter-spacing: 0.01em;
+  }
+  .admin-hero h1 { word-break: keep-all; }
+  .admin-hero p { opacity: 0.88; }
+
+  .summary-card { padding: 2px 16px; }
+  .sum-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sum-row:last-child { border-bottom: 0; }
+  .sum-k {
+    flex: 0 0 auto; padding-top: 2px;
+    font-size: 13px; font-weight: 700; color: var(--ink-muted);
+  }
+  .sum-v {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+    text-align: right; min-width: 0;
+  }
+  .sum-v b { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .sum-v em { font-size: 12px; font-style: normal; font-weight: 600; color: var(--ink-muted); }
+  .sum-v em.closed { color: var(--warn-ink); font-weight: 700; }
+
+  .admin-resp-day {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .admin-resp-day:last-child { border-bottom: 0; }
+  .admin-resp-day-label { font-size: 13px; font-weight: 800; }
+  .admin-resp-day-label .cnt { font-weight: 700; color: var(--ink-muted); }
+
   .hidden { display: none; }
 </style>
 </head>
@@ -382,6 +422,8 @@
 <div class="wrap">
   <div class="fatal hidden" id="fatalBox"></div>
 
+  <!-- ── 참여자 화면 ── -->
+  <div id="participantView">
   <div class="hero">
     <div class="hero-top">
       <span class="pill" id="weekPill">다음 주 라운딩</span>
@@ -444,23 +486,51 @@
       <button class="mini-btn" id="refreshBtn" type="button">새로고침</button>
     </div>
   </div>
+  </div>
+  <!-- ── /참여자 화면 ── -->
 
-  <div class="org-box hidden" id="adminCard">
-    <div class="section-label" style="margin-bottom:10px;">
-      <span>관리자 설정</span>
-      <span class="hint">참여자 화면에는 보이지 않습니다</span>
+  <!-- ── 관리자 전용 화면 (관리자 주소로 열 때만) ── -->
+  <div id="adminView" class="hidden">
+    <div class="hero admin-hero">
+      <div class="hero-top">
+        <span class="pill admin-badge">관리자 전용</span>
+        <span class="pill deadline" id="adminDeadlinePill">마감 -</span>
+      </div>
+      <h1>골프 멤버 &amp; 차량 조사 관리</h1>
+      <p>참여자 링크는 그대로 두고, 이곳에서 설정만 바꿉니다</p>
     </div>
 
-    <div class="admin-block">
-      <div class="admin-row-label">제목</div>
+    <div class="card summary-card">
+      <div class="sum-row">
+        <span class="sum-k">대상 주차</span>
+        <span class="sum-v"><b id="adminSumWeek">-</b><em id="adminSumWeekRange">-</em></span>
+      </div>
+      <div class="sum-row">
+        <span class="sum-k">마감 일시</span>
+        <span class="sum-v"><b id="adminSumDeadline">-</b><em id="adminSumDeadlineState">-</em></span>
+      </div>
+      <div class="sum-row">
+        <span class="sum-k">현재 응답</span>
+        <span class="sum-v"><b id="adminSumCount">0명</b><em id="adminSumCountSub">참여자 링크에서 입력</em></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>제목</span>
+        <span class="hint">참여자 화면 상단에 표시</span>
+      </div>
       <div class="admin-inline">
         <input class="text-input" id="adminTitle" type="text" maxlength="40">
         <button class="mini-btn" id="saveTitleBtn" type="button">적용</button>
       </div>
     </div>
 
-    <div class="admin-block">
-      <div class="admin-row-label">대상 주차</div>
+    <div class="card">
+      <div class="section-label">
+        <span>대상 주차</span>
+        <span class="hint" id="adminWeekRange">-</span>
+      </div>
       <div class="admin-inline">
         <select class="text-input" id="adminWeek">
           <option value="0">이번 주</option>
@@ -468,12 +538,16 @@
           <option value="2">다다음 주</option>
           <option value="3">3주 뒤</option>
         </select>
-        <span class="hint" id="adminWeekRange">-</span>
+        <button class="mini-btn" id="saveWeekBtn" type="button">적용</button>
       </div>
+      <div class="hint" style="margin-top:8px;">바꾸면 참여자 화면의 날짜가 그 주 월~금으로 바뀝니다.</div>
     </div>
 
-    <div class="admin-block">
-      <div class="admin-row-label">응답 마감</div>
+    <div class="card">
+      <div class="section-label">
+        <span>마감 일시</span>
+        <span class="hint">돌려서 선택</span>
+      </div>
       <div class="wheel-wrap">
         <div class="wheel-highlight"></div>
         <div class="wheel-col" id="wheelDate"></div>
@@ -484,14 +558,33 @@
         <span class="org-preview" id="wheelPreview">-</span>
         <button class="mini-btn" id="saveDeadlineBtn" type="button">마감 적용</button>
       </div>
-      <div class="hint" style="margin-top:8px;">주차를 바꾸면 이전 주차 응답은 화면에 나타나지 않습니다. 필요하면 아래에서 초기화하세요.</div>
     </div>
 
-    <div class="admin-block">
-      <button class="danger-btn" id="resetBtn" type="button">새 주차 시작(응답 초기화)</button>
+    <div class="card">
+      <div class="section-label">
+        <span>참여자 링크</span>
+        <span class="hint">단톡방 공지에 올릴 주소</span>
+      </div>
+      <div class="admin-inline">
+        <input class="text-input" id="shareUrl" type="text" readonly>
+        <button class="mini-btn" id="copyLinkBtn" type="button">복사</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">
+        <span>현재 응답 현황</span>
+        <span class="hint" id="adminRespHint">0명</span>
+      </div>
+      <div id="adminRespList"></div>
+    </div>
+
+    <div class="card">
+      <button class="danger-btn" id="resetBtn" type="button">새 주차 시작 (응답 초기화)</button>
       <div class="hint" id="adminStatus" style="margin-top:8px;"></div>
     </div>
   </div>
+  <!-- ── /관리자 전용 화면 ── -->
 </div>
 
 <div class="toast hidden" id="toast"></div>
@@ -533,7 +626,14 @@
     carEmpty: $("carEmpty"), carList: $("carList"), submitBtn: $("submitBtn"),
     bestText: $("bestText"), dayResults: $("dayResults"),
     backToInputBtn: $("backToInputBtn"), refreshBtn: $("refreshBtn"),
-    adminCard: $("adminCard"), adminTitle: $("adminTitle"), saveTitleBtn: $("saveTitleBtn"),
+    participantView: $("participantView"), adminView: $("adminView"),
+    adminDeadlinePill: $("adminDeadlinePill"),
+    adminSumWeek: $("adminSumWeek"), adminSumWeekRange: $("adminSumWeekRange"),
+    adminSumDeadline: $("adminSumDeadline"), adminSumDeadlineState: $("adminSumDeadlineState"),
+    adminSumCount: $("adminSumCount"), adminSumCountSub: $("adminSumCountSub"),
+    adminRespList: $("adminRespList"), adminRespHint: $("adminRespHint"),
+    shareUrl: $("shareUrl"), copyLinkBtn: $("copyLinkBtn"), saveWeekBtn: $("saveWeekBtn"),
+    adminTitle: $("adminTitle"), saveTitleBtn: $("saveTitleBtn"),
     adminWeek: $("adminWeek"), adminWeekRange: $("adminWeekRange"),
     wheelDate: $("wheelDate"), wheelHour: $("wheelHour"), wheelMin: $("wheelMin"),
     wheelPreview: $("wheelPreview"), saveDeadlineBtn: $("saveDeadlineBtn"),
@@ -684,14 +784,155 @@
     renderCarList();
     updateSubmitState();
 
+    /* 관리자 주소에서 서버가 isAdmin:true를 내려줬을 때만 관리자 전용 화면으로 전환한다. */
     if (BOOT.isAdmin) {
-      el.adminCard.className = "org-box";
-      el.adminTitle.value = title;
-      el.adminWeek.value = String(cfg.weekOffset === undefined ? 1 : cfg.weekOffset);
-      el.adminWeekRange.textContent = DAYS.length ? (DAYS[0].key.slice(5).replace("-", "/") + " ~ " + DAYS[4].key.slice(5).replace("-", "/")) : "-";
-      initWheels();
+      showAdminMode(title);
+    } else {
+      el.adminView.classList.add("hidden");
+      el.participantView.classList.remove("hidden");
+      document.title = title;
     }
   }
+
+  function showAdminMode(title) {
+    el.participantView.classList.add("hidden");
+    el.adminView.classList.remove("hidden");
+    document.title = "관리자 전용 · 골프 멤버 & 차량 조사 관리";
+
+    el.adminTitle.value = title;
+    el.adminWeek.value = String(CFG && CFG.weekOffset !== undefined ? CFG.weekOffset : 1);
+    el.shareUrl.value = participantUrl();
+
+    updateAdminSummary();
+    renderAdminResponses();
+    initWheels();
+  }
+
+  function mondayOfThisWeek() {
+    var t = new Date();
+    var dow = t.getDay();
+    var diff = dow === 0 ? -6 : 1 - dow;
+    return new Date(t.getFullYear(), t.getMonth(), t.getDate() + diff);
+  }
+
+  function weekRangeText(offset) {
+    var base = mondayOfThisWeek();
+    var start = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 7 * offset);
+    var end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 4);
+    return (start.getMonth() + 1) + "/" + start.getDate() + " ~ " + (end.getMonth() + 1) + "/" + end.getDate();
+  }
+
+  function updateAdminSummary() {
+    var cfg = CFG || {};
+
+    el.adminDeadlinePill.textContent = "마감 " + (cfg.deadlineText || "-");
+    el.adminDeadlinePill.className = "pill deadline" + (isClosed(cfg) ? " closed" : "");
+
+    el.adminSumWeek.textContent = cfg.weekLabel || "라운딩";
+    el.adminSumWeekRange.textContent = DAYS.length
+      ? (DAYS[0].key.slice(5).replace("-", "/") + " ~ " + DAYS[4].key.slice(5).replace("-", "/"))
+      : "-";
+
+    el.adminSumDeadline.textContent = cfg.deadlineText || "-";
+    var closed = isClosed(cfg);
+    el.adminSumDeadlineState.textContent = closed ? "마감됨 · 참여자 입력 잠김" : "진행 중 · 참여자 입력 가능";
+    el.adminSumDeadlineState.className = closed ? "closed" : "";
+
+    el.adminSumCount.textContent = RESPONSES.length + "명";
+    el.adminSumCountSub.textContent = RESPONSES.length ? "참여자 링크에서 계속 입력" : "아직 응답 없음";
+
+    var off = parseInt(el.adminWeek.value, 10);
+    if (isNaN(off)) off = 0;
+    el.adminWeekRange.textContent = weekRangeText(off);
+  }
+
+  function participantUrl() {
+    return window.location.origin + window.location.pathname.replace(/index\.html$/, "");
+  }
+
+  function renderAdminResponses() {
+    el.adminRespHint.textContent = RESPONSES.length + "명";
+    el.adminRespList.textContent = "";
+
+    if (RESPONSES.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "아직 응답이 없습니다. 참여자 링크를 단톡방에 올리면 이곳에 모입니다.";
+      el.adminRespList.appendChild(empty);
+      return;
+    }
+
+    DAYS.forEach(function (d) {
+      var members = [];
+      var drivers = 0;
+      RESPONSES.forEach(function (r) {
+        if (r && r.dates && Object.prototype.hasOwnProperty.call(r.dates, d.key)) {
+          var isDriver = !!r.dates[d.key];
+          if (isDriver) drivers++;
+          members.push({ name: r.name, isDriver: isDriver });
+        }
+      });
+
+      var row = document.createElement("div");
+      row.className = "admin-resp-day";
+
+      var label = document.createElement("span");
+      label.className = "admin-resp-day-label";
+      label.textContent = d.label + " ";
+      var cnt = document.createElement("span");
+      cnt.className = "cnt";
+      cnt.textContent = members.length === 0
+        ? "가능 0명"
+        : members.length + "명 · 차량 " + drivers + "대";
+      label.appendChild(cnt);
+      row.appendChild(label);
+
+      if (members.length > 0) {
+        members.sort(function (a, b) { return Number(b.isDriver) - Number(a.isDriver); });
+        var chips = document.createElement("div");
+        chips.className = "member-chips";
+        members.forEach(function (m) { chips.appendChild(chip(m.name, m.isDriver)); });
+        row.appendChild(chips);
+      }
+
+      el.adminRespList.appendChild(row);
+    });
+  }
+
+  function copyToClipboard(text, onOk, onFail) {
+    function legacy() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) onOk(); else onFail();
+      } catch (err) {
+        onFail();
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onOk, legacy);
+    } else {
+      legacy();
+    }
+  }
+
+  el.copyLinkBtn.addEventListener("click", function () {
+    var url = el.shareUrl.value || participantUrl();
+    copyToClipboard(url, function () {
+      toast("참여자 링크를 복사했습니다");
+    }, function () {
+      el.shareUrl.focus();
+      el.shareUrl.select();
+      toast("주소를 길게 눌러 직접 복사해 주세요", true);
+    });
+  });
 
   function isClosed(cfg) {
     var dl = parseIsoLocal(cfg && cfg.deadlineIso);
@@ -1077,6 +1318,14 @@
     el.wheelPreview.textContent = wheelPreviewText();
   }
 
+  var wheelSig = "";
+
+  function scrollWheelTo(colEl, idx) {
+    if (!colEl || colEl.children.length === 0) return;
+    var max = colEl.children.length - 1;
+    colEl.scrollTop = Math.max(0, Math.min(max, idx)) * ITEM_H;
+  }
+
   function initWheels() {
     DLDATES = buildDeadlineDates();
 
@@ -1092,24 +1341,33 @@
     }
     wheel.d = dIdx;
 
-    buildWheel(el.wheelDate, DLDATES.map(function (d) { return d.label; }), wheel.d, function (idx) {
-      wheel.d = idx;
-      updateWheelPreview();
-    });
-    buildWheel(el.wheelHour, HOURS, wheel.h, function (idx) {
-      wheel.h = idx;
-      updateWheelPreview();
-    });
-    buildWheel(el.wheelMin, MINS, wheel.m, function (idx) {
-      wheel.m = idx;
-      updateWheelPreview();
-    });
+    var sig = DLDATES.map(function (d) { return d.label; }).join("|");
+    if (sig !== wheelSig) {
+      wheelSig = sig;
+      buildWheel(el.wheelDate, DLDATES.map(function (d) { return d.label; }), wheel.d, function (idx) {
+        wheel.d = idx;
+        updateWheelPreview();
+      });
+      buildWheel(el.wheelHour, HOURS, wheel.h, function (idx) {
+        wheel.h = idx;
+        updateWheelPreview();
+      });
+      buildWheel(el.wheelMin, MINS, wheel.m, function (idx) {
+        wheel.m = idx;
+        updateWheelPreview();
+      });
+    } else {
+      scrollWheelTo(el.wheelDate, wheel.d);
+      scrollWheelTo(el.wheelHour, wheel.h);
+      scrollWheelTo(el.wheelMin, wheel.m);
+    }
     updateWheelPreview();
   }
 
   function adminBusy(on, msg) {
     el.saveTitleBtn.disabled = on;
     el.saveDeadlineBtn.disabled = on;
+    el.saveWeekBtn.disabled = on;
     el.resetBtn.disabled = on;
     el.adminWeek.disabled = on;
     el.adminStatus.textContent = msg || "";
@@ -1145,7 +1403,13 @@
   });
 
   el.adminWeek.addEventListener("change", function () {
-    adminCall("adminUpdateConfig", { weekOffset: parseInt(el.adminWeek.value, 10) }, "대상 주차를 적용했습니다");
+    updateAdminSummary();
+  });
+
+  el.saveWeekBtn.addEventListener("click", function () {
+    var off = parseInt(el.adminWeek.value, 10);
+    if (isNaN(off)) off = 0;
+    adminCall("adminUpdateConfig", { weekOffset: off }, "대상 주차를 적용했습니다");
   });
 
   el.saveDeadlineBtn.addEventListener("click", function () {
@@ -1161,7 +1425,13 @@
 
   /* ---------- 시작 ---------- */
 
-  /* 관리자 카드는 서버가 isAdmin: true를 내려줄 때만 나타난다. */
+  /* 관리자 주소(?admin=...)로 열렸으면, 서버 응답을 기다리는 동안에도 참여자 입력 화면이
+   * 잠깐이라도 드러나지 않도록 먼저 숨겨 둔다. 서버가 isAdmin:false를 주면 다시 보인다. */
+  if (ADMIN_PARAM) {
+    el.participantView.classList.add("hidden");
+  }
+
+  /* 관리자 화면은 서버가 isAdmin: true를 내려줄 때만 나타난다. */
   loadState(true);
 })();
 </script>
